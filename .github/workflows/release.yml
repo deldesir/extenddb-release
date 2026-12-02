@@ -43,7 +43,8 @@ jobs:
 
       - name: The binary names the tag
         run: |
-          v=$(./out/extenddb-linux-amd64 --version | awk '{print $NF}')
+          ./out/extenddb-linux-amd64 --version
+          v=$(./out/extenddb-linux-amd64 --version | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
           echo "binary reports $v, tag is $GITHUB_REF_NAME"
           test "v$v" = "$GITHUB_REF_NAME"
 
