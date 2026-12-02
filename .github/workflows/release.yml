@@ -1,0 +1,63 @@
+name: release
+
+# On a tag v*: build upstream's PostgreSQL binary at the same tag and publish it as this release's assets.
+# Plain commands only, no published actions.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  UPSTREAM: https://github.com/ExtendDB/extenddb
+  RUST_TOOLCHAIN: "1.94.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Rust
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends build-essential pkg-config libssl-dev
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain "$RUST_TOOLCHAIN"
+          "$HOME/.cargo/bin/rustc" --version
+
+      - name: Upstream at the tag
+        run: |
+          git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "$UPSTREAM" src
+          echo "upstream commit: $(git -C src rev-parse HEAD)"
+          echo "UPSTREAM_COMMIT=$(git -C src rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Build (the PostgreSQL backend is the default feature)
+        run: |
+          cd src
+          start=$(date +%s)
+          "$HOME/.cargo/bin/cargo" build --release 2>&1 | tail -3
+          echo "build: $(( $(date +%s) - start )) s"
+          mkdir -p ../out
+          install -m 0755 target/release/extenddb ../out/extenddb-linux-amd64
+
+      - name: The binary names the tag
+        run: |
+          v=$(./out/extenddb-linux-amd64 --version | awk '{print $NF}')
+          echo "binary reports $v, tag is $GITHUB_REF_NAME"
+          test "v$v" = "$GITHUB_REF_NAME"
+
+      - name: Assets and checksums
+        run: |
+          cd out
+          gzip -kf extenddb-linux-amd64
+          sha256sum extenddb-linux-amd64 extenddb-linux-amd64.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="ExtendDB $GITHUB_REF_NAME for Linux x86-64, PostgreSQL backend, built from $UPSTREAM at commit $UPSTREAM_COMMIT with Rust $RUST_TOOLCHAIN. Verify against SHA256SUMS."
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "$notes" \
+            out/extenddb-linux-amd64 out/extenddb-linux-amd64.gz out/SHA256SUMS
