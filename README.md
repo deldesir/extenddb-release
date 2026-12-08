@@ -9,3 +9,7 @@ toolchain the tag asks for, and publishes the binary, its gzipped copy and a `SH
 release's assets. A release here is named after the upstream tag it was built from.
 
 Installers verify the binary against `SHA256SUMS` and refuse it otherwise.
+
+ExtendDB is licensed under Apache-2.0. Each release carries upstream's `LICENSE`, `NOTICE` and
+`SOFTWARE-LICENSE-NOTICES.html` from the same tag next to the binary. The files of this repository
+are under the same license (`LICENSE`).
