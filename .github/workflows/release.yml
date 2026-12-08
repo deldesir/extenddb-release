@@ -54,11 +54,14 @@ jobs:
           gzip -kf extenddb-linux-amd64
           sha256sum extenddb-linux-amd64 extenddb-linux-amd64.gz > SHA256SUMS
           cat SHA256SUMS
+          # Apache-2.0 asks that the license and NOTICE travel with the binary.
+          install -m 0644 ../src/LICENSE ../src/NOTICE ../src/SOFTWARE-LICENSE-NOTICES.html .
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="ExtendDB $GITHUB_REF_NAME for Linux x86-64, PostgreSQL backend, built from $UPSTREAM at commit $UPSTREAM_COMMIT with Rust $RUST_TOOLCHAIN. Verify against SHA256SUMS."
+          notes="ExtendDB $GITHUB_REF_NAME for Linux x86-64, PostgreSQL backend, built from $UPSTREAM at commit $UPSTREAM_COMMIT with Rust $RUST_TOOLCHAIN. Verify against SHA256SUMS. Apache-2.0: see LICENSE, NOTICE and SOFTWARE-LICENSE-NOTICES.html."
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "$notes" \
-            out/extenddb-linux-amd64 out/extenddb-linux-amd64.gz out/SHA256SUMS
+            out/extenddb-linux-amd64 out/extenddb-linux-amd64.gz out/SHA256SUMS \
+            out/LICENSE out/NOTICE out/SOFTWARE-LICENSE-NOTICES.html
